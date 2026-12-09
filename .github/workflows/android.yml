@@ -1,0 +1,41 @@
+
+name: Build Opus APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Extract project ZIP
+        run: |
+          mkdir source
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          unzip -q "$ZIP" -d source
+
+      - name: Build APK
+        run: |
+          GRADLEW=$(find source -name gradlew -type f | head -n 1)
+          cd "$(dirname "$GRADLEW")"
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Opus-Launcher-APK
+          path: source/**/app/build/outputs/apk/debug/*.apk
