@@ -11,7 +11,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -19,17 +20,28 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
 
       - name: Extract project ZIP
         run: |
           mkdir source
           ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Project ZIP not found!"
+            exit 1
+          fi
           unzip -q "$ZIP" -d source
 
       - name: Build APK
         run: |
           GRADLEW=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "Gradle wrapper not found!"
+            exit 1
+          fi
           cd "$(dirname "$GRADLEW")"
           chmod +x gradlew
           ./gradlew :app:assembleDebug
@@ -39,3 +51,4 @@ jobs:
         with:
           name: Opus-Launcher-APK
           path: source/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
